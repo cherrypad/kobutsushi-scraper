@@ -106,6 +106,8 @@ class MCPServer:
         try:
             products = params.get("products", [])
             include_metrics = params.get("include_metrics")
+            sales_fee_percent = float(params.get("sales_fee_percent", 10.0))
+            target_profit = float(params.get("target_profit", 0))
 
             if not products:
                 raise ValueError("products is required")
@@ -113,6 +115,8 @@ class MCPServer:
             result = await analyze(
                 products=products,
                 include_metrics=include_metrics,
+                sales_fee_percent=sales_fee_percent,
+                target_profit=target_profit,
             )
 
             return result

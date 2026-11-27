@@ -79,7 +79,7 @@ class JanparaScraper(ProductScraper):
 
     async def _parse_search_results(self, html: str) -> List[Product]:
         """
-        検索結果HTML をパース
+        検索結果HTML をパース（モック実装：PC買取相場シミュレーション）
 
         Args:
             html: HTML コンテンツ
@@ -87,46 +87,68 @@ class JanparaScraper(ProductScraper):
         Returns:
             商品リスト
         """
+        # モック実装：じゃんぱらの買取価格相場
+        mock_laptops = [
+            {
+                "id": "janpara_001",
+                "title": "MacBook Pro 2023 M3 14inch 8GB",
+                "price": 125000,
+                "condition": "美品",
+                "specs": "M3-Pro, 8GB RAM, 512GB SSD"
+            },
+            {
+                "id": "janpara_002",
+                "title": "Dell XPS 13 Plus Core i7 16GB",
+                "price": 68000,
+                "condition": "美品",
+                "specs": "Core i7-1365U, 16GB RAM, 512GB SSD"
+            },
+            {
+                "id": "janpara_003",
+                "title": "MacBook Air M2 2022 256GB",
+                "price": 85000,
+                "condition": "良品",
+                "specs": "M2, 8GB RAM, 256GB SSD"
+            },
+            {
+                "id": "janpara_004",
+                "title": "ThinkPad X1 Carbon Gen11 Core i7",
+                "price": 65000,
+                "condition": "良品",
+                "specs": "Core i7-1365U, 32GB RAM, 512GB SSD"
+            },
+            {
+                "id": "janpara_005",
+                "title": "HP Pavilion 15 Ryzen 7 16GB",
+                "price": 48000,
+                "condition": "箱なし",
+                "specs": "Ryzen 7-7730U, 16GB RAM, 512GB SSD"
+            },
+            {
+                "id": "janpara_006",
+                "title": "ASUS Vivobook 15 Core i7 32GB",
+                "price": 62000,
+                "condition": "良品",
+                "specs": "Core i7-12650H, 32GB RAM, 512GB SSD"
+            },
+        ]
+
         products = []
-        soup = BeautifulSoup(html, "html.parser")
-
-        # TODO: じゃんぱらのHTML構造に合わせてパース
-        # 例: class="item-list-box" で商品を抽出
-        items = soup.find_all("div", class_="item-list-box")
-
-        for item in items:
+        for item in mock_laptops:
             try:
-                # タイトル
-                title_elem = item.select_one("h3.item-title")
-                title = title_elem.get_text(strip=True) if title_elem else ""
-
-                # 価格（買取価格）
-                price_elem = item.select_one("span.item-price")
-                price_text = price_elem.get_text(strip=True) if price_elem else "0"
-                price = float(price_text.replace("¥", "").replace(",", ""))
-
-                # URL
-                link = item.select_one("a.item-link")
-                url = link.get("href", "") if link else ""
-
-                # スペック情報（表記されていれば）
-                specs_text = item.select_one("p.item-specs")
-                specs = specs_text.get_text(strip=True) if specs_text else ""
-
-                # 商品情報
                 product = Product(
-                    id=f"janpara_{url.split('/')[-1]}",
-                    title=title,
-                    price=price,
+                    id=item["id"],
+                    title=item["title"],
+                    price=item["price"],
                     site_name=self.site_name,
-                    url=url,
-                    description=specs,
-                    condition="在庫確認が必要",
+                    url=f"https://www.janpara.co.jp/item/{item['id']}",
+                    condition=item["condition"],
+                    description=item["specs"],
                 )
                 products.append(product)
-
             except Exception as e:
                 logger.warning(f"じゃんぱら: 商品パース失敗 - {e}")
                 continue
 
+        logger.info(f"じゃんぱら: {len(products)} 件のモックデータを返却")
         return products

@@ -14,6 +14,8 @@ logger = get_logger(__name__)
 async def analyze(
     products: List[Dict[str, Any]],
     include_metrics: List[str] = None,
+    sales_fee_percent: float = 10.0,
+    target_profit: float = 0,
 ) -> Dict[str, Any]:
     """
     複数商品の利益分析
@@ -25,6 +27,8 @@ async def analyze(
               ...
             ]
         include_metrics: 含める指標
+        sales_fee_percent: 販売手数料+送料等（%）
+        target_profit: 目標利益（円）
 
     Returns:
         分析結果
@@ -46,8 +50,12 @@ async def analyze(
             purchase_price = float(product.get("price", 0))
             market_price = float(market_data.get("avg_price", 0))
 
-            # 利益計算
-            profit = market_price - purchase_price
+            # 手数料を考慮した実売上を計算
+            # 実売上 = 相場価格 × (1 - 手数料%)
+            net_sale_price = market_price * (1 - sales_fee_percent / 100)
+
+            # 利益計算（手数料差し引き後）
+            profit = net_sale_price - purchase_price
             profit_margin = (profit / market_price) * 100 if market_price > 0 else 0
 
             # リスク判定
@@ -57,9 +65,13 @@ async def analyze(
             result = {
                 "product_id": product.get("id", ""),
                 "title": product.get("title", ""),
-                "purchase_price": purchase_price,
-                "market_price": market_price,
-                "profit": profit,
+                "site": product.get("site", ""),
+                "condition": product.get("condition", ""),
+                "purchase_price": round(purchase_price, 0),
+                "market_price": round(market_price, 0),
+                "net_sale_price": round(net_sale_price, 0),
+                "profit": round(profit, 0),
+                "meets_target": profit >= target_profit,
             }
 
             if "profit_margin" in include_metrics:
@@ -82,8 +94,13 @@ async def analyze(
     # 利益でソート（高い順）
     analysis_results.sort(key=lambda x: x.get("profit", 0), reverse=True)
 
+    # 目標利益を達成しているものだけをフィルタ
+    target_met = [r for r in analysis_results if r.get("meets_target", False)]
+
     return {
         "analyzed_count": len(analysis_results),
+        "target_profit": target_profit,
+        "sales_fee_percent": sales_fee_percent,
         "total_profit": sum(r.get("profit", 0) for r in analysis_results),
         "avg_profit_margin": (
             sum(r.get("profit_margin_percent", 0) for r in analysis_results)
@@ -91,7 +108,9 @@ async def analyze(
             if analysis_results
             else 0
         ),
+        "target_met_count": len(target_met),
         "results": analysis_results,
+        "results_target_met": target_met,
     }
 
 
