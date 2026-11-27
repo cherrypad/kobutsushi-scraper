@@ -1,0 +1,64 @@
+{
+  "version": "0.1.0",
+  "servers": {
+    "kobutsushi-scraper": {
+      "command": "python",
+      "args": [
+        "backend/mcp_server.py"
+      ],
+      "cwd": "{PROJECT_ROOT}",
+      "type": "mcp",
+      "env": {
+        "PYTHONUNBUFFERED": "1"
+      }
+    }
+  },
+  "tools": [
+    {
+      "name": "search",
+      "description": "複数の買取・フリマサイトからキーワードで商品を検索",
+      "params": {
+        "keyword": "検索キーワード（例: MacBook Pro 2023）",
+        "product_type": "商品種別（PC, Smartphone, Camera等）",
+        "budget_range": "予算範囲 [min, max]",
+        "sites": "対象サイト（省略時はすべて）"
+      }
+    },
+    {
+      "name": "get_market_price",
+      "description": "特定商品の現在市場相場を取得",
+      "params": {
+        "product_name": "商品名",
+        "product_type": "商品種別"
+      }
+    },
+    {
+      "name": "analyze",
+      "description": "複数商品の利益率・リスクを一括分析",
+      "params": {
+        "product_ids": "分析対象の商品ID リスト",
+        "include_metrics": "含める指標（利益率、回転率、リスク等）"
+      }
+    },
+    {
+      "name": "recommend",
+      "description": "条件に合わせて販売対象物を提案",
+      "params": {
+        "profit_min": "最小利益率（%）",
+        "price_discount_min": "最小割引率（%）",
+        "product_type": "商品種別",
+        "condition": "コンディション（新品、美品、良品等）",
+        "limit": "提案件数"
+      }
+    },
+    {
+      "name": "trending",
+      "description": "商品の市場トレンド・相場推移を分析",
+      "params": {
+        "product_type": "商品種別",
+        "days": "分析対象日数（デフォルト30）",
+        "metric": "分析指標（平均価格、出品数、売却率等）"
+      }
+    }
+  ]
+}
