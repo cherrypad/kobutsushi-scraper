@@ -86,12 +86,24 @@ if search_button:
 
             m = result["market"]
 
+            # 相場の信頼度警告
+            confidence = m.get("confidence", "medium")
+            warning = m.get("warning", "")
+            if confidence == "low" and warning:
+                st.warning(f"相場の信頼度が低いです: {warning}")
+
             # 相場サマリー（メルカリ基準）
+            conf_label = {"high": "高", "medium": "中", "low": "低", "none": "-"}
             c1, c2, c3, c4 = st.columns(4)
             c1.metric("メルカリ相場", f"¥{int(m['median']):,}")
             c2.metric("最安", f"¥{int(m['min']):,}")
             c3.metric("手取り（手数料後）", f"¥{int(result['net_sale_price']):,}")
-            c4.metric("相場サンプル", f"{m['sample_size']}")
+            c4.metric(
+                "相場サンプル",
+                f"{m['sample_size']}",
+                f"信頼度: {conf_label.get(confidence, '-')}",
+                delta_color="off",
+            )
 
             # 仕入れ元別の取得件数
             summary = result.get("source_summary", {})

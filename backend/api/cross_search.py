@@ -144,6 +144,8 @@ async def cross_search(
             "min": market["min_price"],
             "max": market["max_price"],
             "sample_size": market["sample_size"],
+            "confidence": market.get("confidence", "medium"),
+            "warning": market.get("warning", ""),
         },
         "sales_fee_percent": sales_fee_percent,
         "target_profit": target_profit,
