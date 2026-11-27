@@ -106,7 +106,7 @@ async def search(
 
 def _get_scrapers(sites: Optional[List[str]] = None) -> List[Any]:
     """
-    利用可能なスクレイパーを取得
+    利用可能なスクレイパーを取得（実スクレイピング版）
 
     Args:
         sites: サイト名リスト（Noneはすべて）
@@ -114,9 +114,12 @@ def _get_scrapers(sites: Optional[List[str]] = None) -> List[Any]:
     Returns:
         ProductScraper インスタンスのリスト
     """
+    # 実スクレイピング版を使用
+    from backend.scrapers.real_mercari import RealMercariScraper
+
     scrapers = [
-        MercariScraper(),
-        JanparaScraper(),
+        RealMercariScraper(),  # 実スクレイピング版
+        JanparaScraper(),      # じゃんぱら（リアルタイム対応版）
     ]
 
     # サイト指定がある場合はフィルタ
