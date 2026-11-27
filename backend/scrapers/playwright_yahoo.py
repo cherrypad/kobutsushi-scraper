@@ -94,19 +94,23 @@ class PlaywrightYahooScraper(ProductScraper):
                             "el => el ? el.innerText : ''"
                         )
 
-                        # 「現在\n160,000円」または「即決\n79,800円」から価格抽出
-                        price = self._extract_price(parent_text)
+                        # 即決価格のみ抽出（入札中オークションは値上がりするため除外）
+                        price = self._extract_buyout_price(parent_text)
 
+                        # 即決がない＝入札制オークションはスキップ
                         if price <= 0:
                             continue
 
+                        # タイトルは価格ブロックを除いた1行目を採用
+                        clean_title = title.strip().split("\n")[0].strip()
+
                         product = Product(
                             id=f"yahoo_{product_id}",
-                            title=title.strip(),
+                            title=clean_title,
                             price=price,
                             site_name=self.site_name,
                             url=href,
-                            condition="ヤフオク出品中",
+                            condition="ヤフオク即決",
                         )
                         products.append(product)
 
@@ -127,31 +131,21 @@ class PlaywrightYahooScraper(ProductScraper):
             return []
 
     @staticmethod
-    def _extract_price(text: str) -> float:
+    def _extract_buyout_price(text: str) -> float:
         """
-        ヤフオクのテキストから「今すぐ買える価格」を抽出
+        ヤフオクのテキストから「即決価格」のみを抽出
 
-        即決価格を最優先（即決で確実に仕入れられる）。
-        即決がなければ現在価格（オークション入札中、値上がりの可能性あり）
+        即決は今すぐ確定価格で買える。入札制オークション（現在価格のみ）は
+        落札までに値上がりするため、せどりの仕入れ基準にできない → 0を返す。
         """
         import re
 
-        # 「即決」価格を最優先（確実に今すぐ買える）
         buyout = re.search(r"即決\s*([0-9,]+)\s*円", text)
         if buyout:
             try:
                 return float(buyout.group(1).replace(",", ""))
             except ValueError:
                 pass
-
-        # 「現在」の価格（オークション中。即決がない場合）
-        current = re.search(r"現在\s*([0-9,]+)\s*円", text)
-        if current:
-            try:
-                return float(current.group(1).replace(",", ""))
-            except ValueError:
-                pass
-
         return 0
 
     async def get_product_details(self, url: str) -> Optional[Product]:
