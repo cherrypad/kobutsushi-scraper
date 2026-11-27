@@ -1,5 +1,5 @@
 {
-  "version": "0.1.0",
+  "version": "0.2.0",
   "servers": {
     "kobutsushi-scraper": {
       "command": "python",
@@ -15,49 +15,15 @@
   },
   "tools": [
     {
-      "name": "search",
-      "description": "複数の買取・フリマサイトからキーワードで商品を検索",
+      "name": "cross_search",
+      "description": "メルカリ相場を基準に、ヤフオク・ラクマから利益が出る仕入れ候補を横断検索（実データ）",
       "params": {
-        "keyword": "検索キーワード（例: MacBook Pro 2023）",
-        "product_type": "商品種別（PC, Smartphone, Camera等）",
-        "budget_range": "予算範囲 [min, max]",
-        "sites": "対象サイト（省略時はすべて）"
-      }
-    },
-    {
-      "name": "get_market_price",
-      "description": "特定商品の現在市場相場を取得",
-      "params": {
-        "product_name": "商品名",
-        "product_type": "商品種別"
-      }
-    },
-    {
-      "name": "analyze",
-      "description": "複数商品の利益率・リスクを一括分析",
-      "params": {
-        "product_ids": "分析対象の商品ID リスト",
-        "include_metrics": "含める指標（利益率、回転率、リスク等）"
-      }
-    },
-    {
-      "name": "recommend",
-      "description": "条件に合わせて販売対象物を提案",
-      "params": {
-        "profit_min": "最小利益率（%）",
-        "price_discount_min": "最小割引率（%）",
-        "product_type": "商品種別",
-        "condition": "コンディション（新品、美品、良品等）",
-        "limit": "提案件数"
-      }
-    },
-    {
-      "name": "trending",
-      "description": "商品の市場トレンド・相場推移を分析",
-      "params": {
-        "product_type": "商品種別",
-        "days": "分析対象日数（デフォルト30）",
-        "metric": "分析指標（平均価格、出品数、売却率等）"
+        "keyword": "検索キーワード（機種名・型番、必須）",
+        "target_profit": "目標利益（円、デフォルト5000）",
+        "sales_fee_percent": "手数料+送料（%、デフォルト10）",
+        "budget_max": "予算上限（円、デフォルト300000）",
+        "min_item_price": "対象最低価格（円、デフォルト5000）",
+        "sources": "仕入れ元サイト（['ヤフオク','ラクマ']、省略時は全部）"
       }
     }
   ]

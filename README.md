@@ -1,153 +1,126 @@
-# 古物商向け相場監視ツール
+# 古物商スクレイパー（せどり横断検索ツール）
 
-中古PC・商品の相場監視と利益分析を自動化するツール。Claude Code（MCP統合）により、AI が販売対象物の判定と提案を行います。
+中古品の**せどり**（安く仕入れて高く売る）を支援するツール。
+メルカリの出品相場を基準に、ヤフオク・ラクマから**相場より安い同一商品**を横断検索し、
+手数料を引いても利益が出る仕入れ候補を検出する。
 
-## 特徴
+Playwright（ヘッドレスブラウザ）で**実データ**を取得。モックデータは使わない。
 
-- **複数サイト自動スクレイピング**: じゃんぱら、高く売れるドットコム、メルカリ等から並列収集
-- **相場自動比較**: メルカリを基準に利益率を自動計算
-- **Claude 統合**: MCP サーバーを通じて AI が検索・分析・提案を実行
-- **汎用的設計**: PC 以外の商品にも対応可能
-
-## プロジェクト構成
+## 仕組み
 
 ```
-kobutsushi-scraper/
-├── README.md
-├── requirements.txt
-├── .claude/
-│   ├── mcp_servers.json        # MCP サーバー登録定義
-│   └── CLAUDE.md               # プロジェクト運用ルール
-├── backend/
-│   ├── mcp_server.py           # MCP サーバーメイン
-│   ├── api/
-│   │   ├── __init__.py
-│   │   ├── search.py           # search() ツール
-│   │   ├── analyze.py          # analyze() ツール
-│   │   ├── recommend.py        # recommend() ツール
-│   │   └── market.py           # get_market_price() 等
-│   ├── scrapers/
-│   │   ├── __init__.py
-│   │   ├── base.py             # スクレイパー基底クラス
-│   │   ├── janpara.py          # じゃんぱら
-│   │   ├── takakuuru.py        # 高く売れるドットコム
-│   │   ├── mercari.py          # メルカリ
-│   │   └── plugins/            # プラグイン型スクレイパー
-│   ├── db/
-│   │   ├── __init__.py
-│   │   ├── models.py           # SQLAlchemy モデル定義
-│   │   └── init_db.py          # DB 初期化
-│   └── utils/
-│       ├── logger.py
-│       └── config.py
-├── frontend/
-│   ├── index.html              # Web UI（将来実装）
-│   └── app.js
-└── tests/
-    └── test_scrapers.py
+1. キーワード（機種名・型番）を入力
+2. メルカリの出品を取得 → 相場（中央値）を計算  ← 売値の基準
+3. ヤフオク・ラクマを横断検索 → 仕入れ候補を取得
+4. 利益 = メルカリ相場 ×(1 - 手数料%) - 仕入価格
+5. 目標利益を満たす候補を、商品ページURL付きで表示
 ```
+
+## 対応サイト（実データ取得確認済み）
+
+| サイト | 役割 | 状態 |
+|--------|------|------|
+| メルカリ | 売値相場の基準 | ✅ 稼働 |
+| ラクマ | 仕入れ元 | ✅ 稼働 |
+| ヤフオク | 仕入れ元（即決品のみ） | ✅ 稼働（即決在庫は少なめ） |
+| じゃんぱら | - | ❌ スクレイピング不可（アクセス拒否） |
+
+**次に追加予定の仕入れ元**: 楽天市場中古、Amazonマーケットプレイス、ソフマップ・ゲオ、PC工房・ドスパラ中古。
+`backend/api/cross_search.py` の `SOURCE_SCRAPERS` にスクレイパーを登録すれば追加できる。
 
 ## セットアップ
 
-### 1. 環境構築
-
 ```bash
-cd ~/Documents/D/kobutsushi-scraper
-
-# Python 仮想環境
+cd kobutsushi-scraper
 python3 -m venv venv
 source venv/bin/activate
-
-# 依存ライブラリインストール
 pip install -r requirements.txt
+playwright install chromium
 ```
 
-### 2. データベース初期化
+## 使い方
+
+### 1. Web UI（Streamlit）
 
 ```bash
-python backend/db/init_db.py
+streamlit run app.py
 ```
 
-### 3. MCP サーバー登録
+→ http://localhost:8501
 
-`.claude/mcp_servers.json` に登録後、Claude Code で自動読み込み
+サイドバーで条件（キーワード・目標利益・手数料・予算・仕入れ元）を設定して「検索」。
+候補はサイト名ラベルと商品ページへのリンク付きで表示される。
 
-### 4. MCP サーバー起動（テスト）
+### 2. CLI（コマンドライン）
+
+候補を商品ページURL付きで一覧出力する。
+
+```bash
+python search_cli.py "ThinkPad X1 Carbon Gen11"
+python search_cli.py "MacBook Air M2 256GB" --profit 10000 --budget 100000
+python search_cli.py "Surface Laptop 5" --sources ラクマ
+```
+
+| オプション | 説明 | デフォルト |
+|-----------|------|-----------|
+| `--profit` | 目標利益（円） | 5000 |
+| `--fee` | 手数料+送料（%） | 10 |
+| `--budget` | 予算上限（円） | 300000 |
+| `--min-price` | 対象最低価格（円、小物除外） | 5000 |
+| `--sources` | 仕入れ元サイト | ヤフオク ラクマ |
+
+### 3. MCP（Claude Code から）
+
+`backend/mcp_server.py` が `cross_search` ツールを公開。Claude Code に登録すれば
+「ThinkPadの買い候補を出して」といった指示で Claude が直接呼び出せる。
 
 ```bash
 python backend/mcp_server.py
 ```
 
-## 使用方法
+## 精度を上げるコツ
 
-### Claude Code からの呼び出し
+- **具体的な機種名・型番で検索**（`カメラ` ✗ → `Canon EOS R6 Mark II` ○）
+- 汎用的な語は相場が不安定になり「信頼度：低」の警告が出る
+- **最低価格は5000以上**に（0にするとアクセサリが相場を汚染する）
+- アクセサリ・部品（ケース/バッテリー/フィルター/ジャンク等）は自動除外
+- 相場との差が極端に大きい候補は、世代違い・状態（ジャンク等）の可能性。**商品ページで必ず確認**
+
+## 相場計算の信頼度
+
+| 信頼度 | 条件 |
+|--------|------|
+| 高 | サンプル6件以上、価格のばらつき小 |
+| 中 | サンプル3〜5件 |
+| 低 | サンプル3件未満、またはばらつき大（警告表示） |
+
+IQR（四分位範囲）で外れ値を除去し、安いアクセサリや1円スタートに相場が引っ張られないようにしている。
+
+## 構成
 
 ```
-ユーザー: 「MacBook Pro 2023 年モデル、相場より30%以上安いやつをピックアップして」
-
-↓ Claude が自動実行
-
-Claude: search("MacBook Pro 2023", product_type="PC", budget_range=[0, 200000])
-        get_market_price("MacBook Pro 2023")
-        recommend(condition_params={...})
-
-↓ 結果提案
-
-ユーザーへ: 購入リンク付きでおすすめ商品を提案
+kobutsushi-scraper/
+├── app.py                        # Streamlit Web UI
+├── search_cli.py                 # CLI（リンク付き候補出力）
+├── backend/
+│   ├── mcp_server.py             # MCP サーバー（cross_search 公開）
+│   ├── api/
+│   │   ├── cross_search.py       # 横断検索エンジン（SOURCE_SCRAPERS）
+│   │   └── market_real.py        # 相場計算（IQR）・関連商品フィルタ
+│   └── scrapers/
+│       ├── base.py               # スクレイパー基底クラス
+│       ├── playwright_mercari.py # メルカリ（相場基準）
+│       ├── playwright_yahoo.py   # ヤフオク（即決）
+│       └── playwright_rakuma.py  # ラクマ
+└── requirements.txt
 ```
 
-## 実装ロードマップ
+## 注意事項
 
-### Phase 1: MVP（要検索・相場比較）
-- [ ] MCP サーバーの基本構造
-- [ ] search() ツール（メルカリ + じゃんぱら）
-- [ ] get_market_price() ツール
-- [ ] 基本的なスクレイピングモジュール
-
-### Phase 2: 分析機能
-- [ ] analyze() ツール（利益率計算）
-- [ ] recommend() ツール（販売対象物判定）
-- [ ] データベース履歴管理
-
-### Phase 3: 市場分析・自動化
-- [ ] trending() ツール（相場推移分析）
-- [ ] 自動監視・アラート機能
-- [ ] 複数商品一括評価
-
-### Phase 4: UI・拡張
-- [ ] Web ダッシュボード
-- [ ] 複数商品カテゴリ対応
-- [ ] Slack 通知連携
-
-## 開発ガイドライン
-
-### スクレイパー追加方法
-
-新しいスクレイパーを追加する場合、`scrapers/base.py` の `ProductScraper` を継承：
-
-```python
-from scrapers.base import ProductScraper
-
-class NewSiteScraper(ProductScraper):
-    async def search(self, keyword: str) -> List[Product]:
-        # 実装
-        pass
-```
-
-### ツール追加方法
-
-1. `api/` 配下に新規ファイル作成
-2. MCP ツール関数を定義
-3. `.claude/mcp_servers.json` に登録
-
-## 今後の拡張
-
-- [ ] 市場分析モデル（売れやすさ予測）
-- [ ] 在庫管理システム連携
-- [ ] 複数言語サイト対応
-- [ ] 自動価格交渉ボット
+- 表示される利益はあくまで試算。**最終判断は商品の状態・型番を実物確認してから**
+- 相場は現在の出品ベース。実際の売却価格は変動する
+- 各サイトの利用規約・古物営業法を遵守して利用すること
 
 ---
 
-**初版作成日**: 2026-11-27  
-**主要コントリビュータ**: Cherry (古物商), Claude Code (MCP 実装・分析)
+**GitHub**: https://github.com/cherrypad/kobutsushi-scraper

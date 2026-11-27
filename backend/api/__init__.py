@@ -1,20 +1,13 @@
 """
-API モジュール（MCP ツール実装）
+API モジュール（横断検索）
 """
 
-from .search import search, SearchRequest, SearchResult
-from .market import get_market_price, cache_market_price
-from .analyze import analyze
-from .recommend import recommend
-from .trending import trending
+from .cross_search import cross_search, SOURCE_SCRAPERS
+from .market_real import calculate_market_price, filter_relevant_products
 
 __all__ = [
-    "search",
-    "SearchRequest",
-    "SearchResult",
-    "get_market_price",
-    "cache_market_price",
-    "analyze",
-    "recommend",
-    "trending",
+    "cross_search",
+    "SOURCE_SCRAPERS",
+    "calculate_market_price",
+    "filter_relevant_products",
 ]
