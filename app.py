@@ -23,7 +23,11 @@ st.set_page_config(
 )
 
 st.title("💰 古物商スクレイパー - 利益検索ツール")
-st.markdown("メルカリ・じゃんぱらから利益が出る中古ノートパソコンを自動検出")
+st.markdown("""
+**仕入元**（じゃんぱら・高く売れるコムなど）から安く仕入れて、
+**メルカリ相場**で売却。利益が出る商品を自動検出
+""")
+st.info("💡 メルカリは相場確認用。実際の仕入はじゃんぱらなど買取業者から")
 
 # サイドバー設定
 st.sidebar.header("🔧 検索条件設定")
@@ -185,14 +189,25 @@ if search_button:
                                         delta_color="off"
                                     )
 
-                            # 購入ボタン
-                            search_url = f"https://jp.mercari.com/search?keyword={item['title'].replace(' ', '+')}"
-                            st.link_button(
-                                "🛒 メルカリで検索・購入",
-                                search_url,
-                                use_container_width=True,
-                                type="primary" if i == 1 else "secondary"
-                            )
+                            # 仕入元購入ボタン
+                            col1, col2 = st.columns(2)
+                            with col1:
+                                # じゃんぱらで仕入
+                                janpara_url = f"https://www.janpara.co.jp/search?keyword={item['title'].replace(' ', '+')}"
+                                st.link_button(
+                                    "🏪 じゃんぱらで仕入",
+                                    janpara_url,
+                                    use_container_width=True,
+                                    type="primary" if i == 1 else "secondary"
+                                )
+                            with col2:
+                                # メルカリで相場確認
+                                mercari_url = f"https://jp.mercari.com/search?keyword={item['title'].replace(' ', '+')}"
+                                st.link_button(
+                                    "📊 メルカリ相場確認",
+                                    mercari_url,
+                                    use_container_width=True
+                                )
 
                 else:
                     st.warning(
@@ -228,13 +243,20 @@ st.divider()
 st.markdown("""
 ---
 **💡 使い方**
-1. サイドバーで検索条件を設定
-2. 「🔍 検索開始」ボタンをクリック
+1. サイドバーで検索条件を設定（キーワード、目標利益、予算）
+2. 「🔍 検索開始」をクリック
 3. 利益が出る商品が一覧表示される
-4. 「🛒 メルカリで検索・購入」ボタンで購入ページへ
+4. **「🏪 じゃんぱらで仕入」** → 仕入元で購入
+5. **「📊 メルカリ相場確認」** → 相場確認・出品者リサーチ
+
+**ビジネスフロー**
+```
+じゃんぱら（仕入） → 商品確保 → メルカリ（出品） → 売却 → 利益獲得
+```
 
 **⚠️ 注意事項**
-- 表示される相場はモック実装版です
+- 表示される相場はモック実装版です（実スクレイピング版も別途実装済み）
 - 実際の取引には市場確認が必要です
+- メルカリは相場確認用。仕入は買取業者から
 - 自己責任でご利用ください
 """)
